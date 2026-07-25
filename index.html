@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign Reader — fingerspelling, read aloud in text</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-head">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M8 11V4.5a1.3 1.3 0 0 1 2.6 0V10m0 0V3.2a1.3 1.3 0 0 1 2.6 0V10m0 0V4.3a1.3 1.3 0 0 1 2.6 0V12m0-3.2a1.3 1.3 0 0 1 2.6 0v5.4c0 3.3-2.4 6-6 6-2.2 0-3.5-.8-4.9-2.4l-3-3.6a1.4 1.4 0 0 1 2-2l1.5 1.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span class="wordmark">Sign Reader</span>
+      </div>
+      <p class="lede">
+        Turn on your camera and fingerspell. It reads the ASL alphabet off your
+        hand and types it out, letter by letter. The video never leaves your
+        device.
+      </p>
+    </header>
+
+    <main>
+      <!-- Camera -->
+      <section class="camera-col">
+        <div class="video-card">
+          <div class="video-wrap">
+            <video id="video" playsinline muted></video>
+            <canvas id="overlay"></canvas>
+            <span class="live-dot">live</span>
+            <div class="reader">
+              <svg class="ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="ring-bg" cx="60" cy="60" r="52" />
+                <circle id="dwellRing" class="ring-fg" cx="60" cy="60" r="52" />
+              </svg>
+              <div id="bigLetter" class="idle">·</div>
+            </div>
+          </div>
+          <div class="confbar" title="How sure the reader is right now">
+            <div id="confFill"></div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <button id="startBtn" class="btn primary" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 10.5V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-3.5l4 3.5v-9l-4 3.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            </svg>
+            <span class="label">Start camera</span>
+          </button>
+          <button id="spaceBtn" class="btn" title="Add a space (or tap the Space bar)">
+            <span class="label">Space</span>
+          </button>
+          <button id="deleteBtn" class="btn" title="Delete last letter (or Backspace)">
+            <span class="label">Delete</span>
+          </button>
+          <button id="clearBtn" class="btn" title="Clear everything">
+            <span class="label">Clear</span>
+          </button>
+        </div>
+
+        <p id="status" class="status">Getting things ready…</p>
+
+        <div class="recent-row">
+          <span class="recent-label">Reading</span>
+          <div id="recent" class="recent empty"></div>
+        </div>
+
+        <label class="details-toggle">
+          <input id="detailsToggle" type="checkbox" />
+          Show detection details
+        </label>
+        <p id="debug" class="debug hidden"></p>
+      </section>
+
+      <!-- Output + help -->
+      <section class="output-col">
+        <div class="card transcript-card">
+          <div class="card-head">
+            <h2>Your text</h2>
+            <button id="copyBtn" class="btn tiny ghost">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 9V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3M4 11v7a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+              </svg>
+              <span class="label">Copy</span>
+            </button>
+          </div>
+          <div id="text" class="text empty" aria-live="polite" aria-label="Translated text"></div>
+        </div>
+
+        <details class="card guide-card" open>
+          <summary>ASL alphabet guide</summary>
+          <div class="legend">
+            <span><i class="dot good"></i>reads well</span>
+            <span><i class="dot warn"></i>hold it steady</span>
+            <span><i class="dot bad"></i>needs motion (J, Z)</span>
+          </div>
+          <ul id="alphaGrid" class="alpha-grid"></ul>
+        </details>
+
+        <details class="card" open>
+          <summary>Teach it your hand</summary>
+          <p class="muted">
+            The reader ships with a model trained on real hands, so all 24 static
+            letters work out of the box, no setup. Training is <b>optional</b>: if
+            a letter misreads on your hand, record a few examples and it will match
+            you specifically. Everything stays in this browser.
+          </p>
+
+          <div id="trainCta" class="train-cta">
+            <button id="trainAllBtn" class="btn primary">Fine-tune on your hand</button>
+            <span class="muted small">Optional. Walk the letters and record a few of your own to sharpen accuracy.</span>
+          </div>
+
+          <div id="trainer" class="trainer hidden">
+            <div class="trainer-head">
+              <span class="trainer-step">Letter <b id="trStep">1</b> of <span id="trTotal">24</span></span>
+              <button id="trExit" class="link">Finish</button>
+            </div>
+            <div class="trainer-body">
+              <span class="fig lg" id="trFig"></span>
+              <div class="trainer-info">
+                <div class="trainer-letter" id="trLetter">A</div>
+                <div id="trDesc" class="muted small"></div>
+                <div id="trCount" class="trainer-count">not captured yet</div>
+              </div>
+            </div>
+            <div class="trainer-actions">
+              <button id="trPrev" class="btn tiny" title="Previous letter">←</button>
+              <button id="trCapture" class="btn primary">Hold the sign, then Capture</button>
+              <button id="trSkip" class="btn tiny">Skip</button>
+            </div>
+            <div class="trainer-bar"><div id="trBar"></div></div>
+          </div>
+
+          <div id="manualTeach">
+            <p class="muted small">Or teach one sign at a time (a letter, or a whole word like <b>HELLO</b>):</p>
+            <div class="teach-row">
+              <input id="teachLabel" type="text" maxlength="14" placeholder="A letter or word" autocomplete="off" />
+              <button id="teachStartBtn" class="btn">Record this</button>
+              <div id="teachActive" class="teach-active hidden">
+                <span>Recording <b id="teachLabelShown"></b></span>
+                <button id="captureBtn" class="btn primary tiny">Capture</button>
+                <button id="teachDoneBtn" class="btn tiny">Done</button>
+              </div>
+            </div>
+            <p id="captureCount" class="capture-count"></p>
+          </div>
+
+          <div class="teach-foot">
+            <span id="teachBadge" class="badge">built-in model active</span>
+            <button id="resetSamplesBtn" class="link">Reset</button>
+          </div>
+        </details>
+
+        <details class="card">
+          <summary>Tips &amp; how it works</summary>
+          <ul class="tips">
+            <li>Good, even light on your hand helps a lot. Aim your palm at the camera.</li>
+            <li>Hold each letter still for about half a second. The ring around the letter fills up, then it commits.</li>
+            <li>Drop your hand for a moment to add a space between words.</li>
+            <li>For a double letter, do a quick dip and re-form the same sign.</li>
+            <li>Under the hood: Google's MediaPipe tracks 21 points on your hand, and a k-nearest-neighbor model trained on real landmark data matches them to a letter (with geometric rules as a backup). J and Z are read from motion. No footage is uploaded.</li>
+          </ul>
+        </details>
+      </section>
+    </main>
+
+    <footer class="site-foot">
+      Reads ASL fingerspelling, not full sign language. Built to be honest about
+      that, and to get better the more you teach it.
+    </footer>
+
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>
