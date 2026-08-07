@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "sign-translator",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5178",
+        "--directory",
+        "/Users/ivandubovyi/Downloads/sign-translator"
+      ],
+      "port": 5178
+    }
+  ]
+}

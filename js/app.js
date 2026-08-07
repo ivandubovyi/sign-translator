@@ -8,7 +8,7 @@ import { classifyLetter, poseSignature } from "./recognizer.js";
 import { vecDistance, handScale, preprocessKeypoint } from "./landmarks.js";
 import { renderGuide, LETTERS, letterFigureSVG } from "./handfigure.js";
 import { FACTORY } from "./aslmodel.js";
-import { candidates, bestWord } from "./wordsuggest.js";
+import { candidates, bestWord, learnWord } from "./wordsuggest.js";
 
 const MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
@@ -75,8 +75,10 @@ function commitLetter(letter) {
 }
 function addSpace() {
   if (!word && sentence.endsWith(" ")) return;
-  // Finalize the word as a real word (fix a misread letter / finish a prefix).
+  // Finalize the word as a real word (fix a misread letter / finish a prefix),
+  // and remember it so your own vocabulary ranks ahead of the corpus next time.
   const finalWord = wordAssist && word ? bestWord(word) : word;
+  if (finalWord) learnWord(finalWord);
   sentence += finalWord + " ";
   word = "";
   renderText();
