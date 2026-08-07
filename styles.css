@@ -430,6 +430,61 @@ h2 {
   border-bottom: 2px solid var(--accent-soft);
 }
 
+/* Word suggestions */
+.suggest-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  min-height: 34px;
+}
+.suggestions {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  flex: 1;
+}
+.suggestions.empty::before {
+  content: "spell a word and suggestions appear here";
+  color: var(--faint);
+  font-size: 13px;
+  font-style: italic;
+}
+.sug {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 550;
+  cursor: pointer;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  transition: transform 0.06s ease, background 0.15s, color 0.15s;
+}
+.sug:hover {
+  background: var(--accent);
+  color: #fff;
+}
+.sug:active {
+  transform: translateY(1px);
+}
+.sug.exact {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--muted);
+}
+.word-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
 /* Details cards */
 details.card > summary {
   font-family: var(--serif);

@@ -8,6 +8,7 @@ import { classifyLetter, poseSignature } from "./recognizer.js";
 import { vecDistance, handScale, preprocessKeypoint } from "./landmarks.js";
 import { renderGuide, LETTERS, letterFigureSVG } from "./handfigure.js";
 import { FACTORY } from "./aslmodel.js";
+import { candidates, bestWord } from "./wordsuggest.js";
 
 const MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
@@ -24,9 +25,12 @@ const ring = $("dwellRing");
 const confFill = $("confFill");
 const recentEl = $("recent");
 const textEl = $("text");
+const suggestEl = $("suggestions");
 const startBtn = $("startBtn");
 const debugEl = $("debug");
 const teachBadge = $("teachBadge");
+
+let wordAssist = true; // turn fingerspelled letters into real words
 
 const RING_LEN = 2 * Math.PI * ring.r.baseVal.value;
 ring.style.strokeDasharray = `${RING_LEN}`;
@@ -48,18 +52,19 @@ const recent = [];
 function renderText() {
   const empty = !sentence && !word;
   textEl.classList.toggle("empty", empty);
-  if (empty) {
+  if (!empty) {
+    textEl.innerHTML = "";
+    if (sentence) textEl.append(document.createTextNode(sentence));
+    if (word) {
+      const b = document.createElement("span");
+      b.className = "word";
+      b.textContent = word;
+      textEl.append(b);
+    }
+  } else {
     textEl.textContent = "";
-    return;
   }
-  textEl.innerHTML = "";
-  if (sentence) textEl.append(document.createTextNode(sentence));
-  if (word) {
-    const b = document.createElement("span");
-    b.className = "word";
-    b.textContent = word;
-    textEl.append(b);
-  }
+  updateSuggestions();
 }
 function commitLetter(letter) {
   word += letter;
@@ -70,9 +75,32 @@ function commitLetter(letter) {
 }
 function addSpace() {
   if (!word && sentence.endsWith(" ")) return;
-  sentence += word + " ";
+  // Finalize the word as a real word (fix a misread letter / finish a prefix).
+  const finalWord = wordAssist && word ? bestWord(word) : word;
+  sentence += finalWord + " ";
   word = "";
   renderText();
+}
+
+// Live suggestion bar: tap a word to accept it. Also how you "type" faster than
+// spelling every letter.
+function updateSuggestions() {
+  if (!suggestEl) return;
+  const list = wordAssist && word ? candidates(word, 3) : [];
+  suggestEl.classList.toggle("empty", list.length === 0);
+  suggestEl.innerHTML = "";
+  for (const w of list) {
+    const chip = document.createElement("button");
+    chip.className = "sug" + (w.toUpperCase() === word.toUpperCase() ? " exact" : "");
+    chip.textContent = w;
+    chip.addEventListener("click", () => acceptWord(w));
+    suggestEl.append(chip);
+  }
+}
+function acceptWord(w) {
+  word = w;
+  addSpace(); // bestWord(w) returns w unchanged since it's a real word
+  lockedLetter = null; // let the next sign commit cleanly
 }
 function backspace() {
   if (word) word = word.slice(0, -1);
@@ -501,6 +529,12 @@ document.addEventListener("keydown", (e) => {
 // Detection-details toggle.
 $("detailsToggle").addEventListener("change", (e) => {
   debugEl.classList.toggle("hidden", !e.target.checked);
+});
+
+// Word-assist toggle: on = turn fingerspelled letters into real words.
+$("wordToggle").addEventListener("change", (e) => {
+  wordAssist = e.target.checked;
+  updateSuggestions();
 });
 
 // Teach mode.

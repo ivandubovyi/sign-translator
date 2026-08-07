@@ -23,8 +23,8 @@
       </div>
       <p class="lede">
         Turn on your camera and fingerspell. It reads the ASL alphabet off your
-        hand and types it out, letter by letter. The video never leaves your
-        device.
+        hand and builds it into real words as you go, predicting and correcting
+        as it types. The video never leaves your device.
       </p>
     </header>
 
@@ -94,6 +94,13 @@
             </button>
           </div>
           <div id="text" class="text empty" aria-live="polite" aria-label="Translated text"></div>
+          <div class="suggest-row">
+            <div id="suggestions" class="suggestions empty" aria-label="Word suggestions"></div>
+            <label class="word-toggle">
+              <input id="wordToggle" type="checkbox" checked />
+              Words
+            </label>
+          </div>
         </div>
 
         <details class="card guide-card" open>
